@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom'
-import { categories } from '../data/categories'
+import { useCatalog } from '../data/CatalogContext'
 import { contact } from '../data/contact'
 import './Home.css'
 
-const featured = categories.slice(0, 4)
-const collection = categories
-
 export function Home() {
+  const { categories } = useCatalog()
+  const featured = categories.slice(0, 4)
+  const collection = categories
+
   return (
     <>
       <section className="hero">
@@ -80,7 +81,10 @@ export function Home() {
               event merchandise tailored to your identity.
             </p>
             <ul className="why__list">
-              <li>Curated catalog across twelve gift categories</li>
+              <li>
+                Curated catalog across {categories.length} gift categor
+                {categories.length === 1 ? 'y' : 'ies'}
+              </li>
               <li>Bulk orders with branding and packaging support</li>
               <li>A single reach-out for quotes and recommendations</li>
             </ul>

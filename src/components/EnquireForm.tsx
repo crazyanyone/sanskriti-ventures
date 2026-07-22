@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { categories } from '../data/categories'
+import { useCatalog } from '../data/CatalogContext'
 import './EnquireForm.css'
 
 type FormState = {
@@ -26,6 +26,7 @@ const initial: FormState = {
 }
 
 export function EnquireForm({ defaultCategory }: { defaultCategory?: string }) {
+  const { categories } = useCatalog()
   const [form, setForm] = useState<FormState>({
     ...initial,
     categories: defaultCategory ? [defaultCategory] : [],

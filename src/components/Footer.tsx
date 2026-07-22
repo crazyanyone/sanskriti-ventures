@@ -1,9 +1,12 @@
 import { Link } from 'react-router-dom'
 import { contact } from '../data/contact'
-import { categories } from '../data/categories'
+import { useCatalog } from '../data/CatalogContext'
 import './Footer.css'
 
 export function Footer() {
+  const { categories } = useCatalog()
+  const highlights = categories.slice(0, 4)
+
   return (
     <footer className="site-footer">
       <div className="site-footer__inner">
@@ -17,12 +20,16 @@ export function Footer() {
             <h3>Explore</h3>
             <Link to="/catalog">Full catalog</Link>
             <Link to="/enquire">Enquire</Link>
-            <Link to="/catalog/gourmet-gifting">Gourmet gifting</Link>
-            <Link to="/catalog/travel-accessories">Travel & accessories</Link>
+            {highlights[0] && (
+              <Link to={`/catalog/${highlights[0].slug}`}>{highlights[0].name}</Link>
+            )}
+            {highlights[1] && (
+              <Link to={`/catalog/${highlights[1].slug}`}>{highlights[1].name}</Link>
+            )}
           </div>
           <div>
             <h3>Categories</h3>
-            {categories.slice(0, 4).map((c) => (
+            {highlights.map((c) => (
               <Link key={c.slug} to={`/catalog/${c.slug}`}>
                 {c.shortName}
               </Link>

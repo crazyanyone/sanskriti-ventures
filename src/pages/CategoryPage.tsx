@@ -1,10 +1,10 @@
 import { Link, useParams } from 'react-router-dom'
-import { getCategoryBySlug, categories } from '../data/categories'
-import { getProductsByCategory } from '../data/products'
+import { useCatalog } from '../data/CatalogContext'
 import './CategoryPage.css'
 
 export function CategoryPage() {
   const { slug = '' } = useParams()
+  const { categories, getCategoryBySlug, getProductsByCategory } = useCatalog()
   const category = getCategoryBySlug(slug)
   const items = getProductsByCategory(slug)
 
