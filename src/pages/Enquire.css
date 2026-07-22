@@ -1,0 +1,57 @@
+.enquire-layout {
+  display: grid;
+  grid-template-columns: 1.4fr 0.8fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.enquire-aside {
+  background: var(--forest);
+  color: var(--cream);
+  border-radius: 1rem;
+  padding: clamp(1.25rem, 3vw, 1.75rem);
+}
+
+.enquire-aside h2 {
+  margin: 0 0 1.1rem;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+}
+
+.enquire-aside dl {
+  margin: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.enquire-aside dt {
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--brass);
+  margin-bottom: 0.25rem;
+}
+
+.enquire-aside dd {
+  margin: 0;
+  color: color-mix(in srgb, var(--cream) 88%, transparent);
+}
+
+.enquire-aside a {
+  color: var(--cream);
+}
+
+.enquire-aside__note {
+  margin: 1.5rem 0 0;
+  padding-top: 1.15rem;
+  border-top: 1px solid color-mix(in srgb, var(--cream) 16%, transparent);
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: color-mix(in srgb, var(--cream) 75%, transparent);
+}
+
+@media (max-width: 860px) {
+  .enquire-layout {
+    grid-template-columns: 1fr;
+  }
+}

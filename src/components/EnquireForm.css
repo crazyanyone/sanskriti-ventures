@@ -1,0 +1,131 @@
+.enquire-form,
+.enquire-success {
+  background: color-mix(in srgb, var(--cream) 92%, white);
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  border-radius: 1rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+
+.enquire-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.1rem;
+}
+
+.enquire-form label,
+.enquire-form__message {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.enquire-form label span,
+.enquire-form__message span,
+.enquire-form fieldset legend {
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+  font-weight: 600;
+}
+
+.enquire-form input,
+.enquire-form textarea {
+  appearance: none;
+  border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  background: white;
+  border-radius: 0.55rem;
+  padding: 0.8rem 0.9rem;
+  font: inherit;
+  color: var(--ink);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.enquire-form input:focus,
+.enquire-form textarea:focus {
+  outline: none;
+  border-color: var(--moss);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--moss) 18%, transparent);
+}
+
+.enquire-form__categories {
+  border: 0;
+  margin: 1.35rem 0 0;
+  padding: 0;
+}
+
+.enquire-form__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+
+.chip {
+  border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  background: white;
+  color: var(--ink);
+  border-radius: 0.45rem;
+  padding: 0.45rem 0.75rem;
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.chip:hover {
+  border-color: var(--moss);
+}
+
+.chip.is-selected {
+  background: var(--forest);
+  border-color: var(--forest);
+  color: var(--cream);
+}
+
+.enquire-form__hint {
+  margin: 0.55rem 0 0;
+  color: #8a3b2c;
+  font-size: 0.88rem;
+}
+
+.enquire-form__message {
+  margin-top: 1.25rem;
+}
+
+.enquire-form .btn {
+  margin-top: 1.35rem;
+}
+
+.enquire-form .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.enquire-success__kicker {
+  margin: 0 0 0.35rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  color: var(--brass-deep);
+  font-weight: 600;
+}
+
+.enquire-success h2 {
+  margin: 0 0 0.65rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  color: var(--ink);
+}
+
+.enquire-success p {
+  margin: 0 0 1.25rem;
+  color: color-mix(in srgb, var(--ink) 70%, transparent);
+  max-width: 36rem;
+}
+
+@media (max-width: 680px) {
+  .enquire-form__grid {
+    grid-template-columns: 1fr;
+  }
+}
