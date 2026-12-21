@@ -94,7 +94,7 @@ export function Home() {
           </div>
           <div className="why__panel" aria-hidden="true">
             <img
-              src="https://images.unsplash.com/photo-1607083206869-4c7672e72a8a?auto=format&fit=crop&w=1000&q=80"
+              src="https://images.unsplash.com/photo-1513201099705-a9746e1e201f?auto=format&fit=crop&w=1000&q=80"
               alt=""
               loading="lazy"
             />

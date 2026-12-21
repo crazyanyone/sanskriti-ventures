@@ -1,4 +1,5 @@
 export type Category = {
+  id?: string
   slug: string
   name: string
   shortName: string
@@ -7,118 +8,115 @@ export type Category = {
   image: string
 }
 
-/** Gyftyx-inspired categories — extend this list anytime. */
+/** Offline fallback — live catalog loads from Supabase when configured. */
 export const categories: Category[] = [
   {
-    slug: 'travel-accessories',
-    name: 'Travel & Accessories',
-    shortName: 'Travel',
+    slug: 'luggage',
+    name: 'Luggage',
+    shortName: 'Luggage',
     description:
-      'Crafted for effortless, organised, and stylish journeys.',
-    blurb: 'Luggage trolleys, suitcases, and travel essentials.',
+      'Trolley bags, cabin bags, business and premium collections.',
+    blurb: 'Trolley Bags, Cabin Bags, Business Luggage, Premium Collections',
     image:
-      'https://images.unsplash.com/photo-1565026057447-bc90a1d1e8e8?auto=format&fit=crop&w=1200&q=80',
+      'https://pgbriytxxbwpgyajjheb.supabase.co/storage/v1/object/public/catalog/categories/c9686311-663f-4696-b1e7-3748cc43c3ca.jpg',
   },
   {
     slug: 'bags-backpacks',
     name: 'Bags & Backpacks',
     shortName: 'Bags',
     description:
-      'Designed for durability, comfort, and modern professional use.',
-    blurb: 'Backpacks, shoulder bags, duffles, and everyday carry.',
+      'Laptop backpacks, executive bags, duffles, gym and travel bags.',
+    blurb:
+      'Laptop Backpacks, Executive Bags, Duffle Bags, Gym Bags, Travel Bags, Sling Bags, Messenger Bags',
     image:
       'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=1200&q=80',
   },
   {
-    slug: 'leather-leathrites',
-    name: 'Leather & Leathrites',
+    slug: 'executive-leather-gifts',
+    name: 'Executive & Leather Gifts',
     shortName: 'Leather',
-    description: 'Timeless style and everyday sophistication.',
-    blurb: 'Laptop bags, wallets, belts, and refined essentials.',
+    description:
+      'Wallets, belts, card holders, organisers and gift sets.',
+    blurb:
+      'Wallets, Belts, Card Holders, Organizers, Laptop Sleeves, Gift Sets',
     image:
       'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=1200&q=80',
   },
   {
-    slug: 'gourmet-gifting',
-    name: 'Gourmet Gifting',
-    shortName: 'Gourmet',
-    description:
-      'Festive celebrations, corporate hampers, and meaningful moments.',
-    blurb: 'Curated gourmet delights for every palate.',
-    image:
-      'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=1200&q=80',
-  },
-  {
-    slug: 'office-essentials',
-    name: 'Office Essentials',
-    shortName: 'Office',
-    description: 'Thoughtful tools that elevate the everyday workspace.',
-    blurb: 'Desk sets, notebooks, organisers, and stationery.',
-    image:
-      'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80',
-  },
-  {
-    slug: 'tech-electronics',
-    name: 'Tech & Electronics',
-    shortName: 'Tech',
-    description: 'Smart gadgets that make a lasting first impression.',
-    blurb: 'Chargers, earbuds, power banks, and branded tech.',
-    image:
-      'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1200&q=80',
-  },
-  {
-    slug: 'apparels',
-    name: 'Apparels',
-    shortName: 'Apparel',
-    description: 'Wearable gifts that carry your brand with pride.',
-    blurb: 'Polos, jackets, tees, and custom apparel.',
-    image:
-      'https://images.unsplash.com/photo-1523381210434-271e97a3d3d5?auto=format&fit=crop&w=1200&q=80',
-  },
-  {
-    slug: 'lifestyle-accessories',
-    name: 'Lifestyle Accessories',
+    slug: 'premium-lifestyle',
+    name: 'Premium Lifestyle',
     shortName: 'Lifestyle',
-    description: 'Everyday pieces that feel personal and premium.',
-    blurb: 'Bottles, umbrellas, eyewear cases, and more.',
+    description:
+      'Watches, sunglasses, drinkware, fragrances and gourmet hampers.',
+    blurb:
+      'Watches, Sunglasses, Drinkware, Fragrances, Gourmet Hampers, Silver Coins, Premium Gift Sets',
     image:
       'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=80',
   },
   {
-    slug: 'decor-utilities',
-    name: 'Decor & Utilities',
-    shortName: 'Decor',
-    description: 'Useful accents that brighten desks and homes.',
-    blurb: 'Planters, frames, candles, and utility gifts.',
+    slug: 'electronics-gadgets',
+    name: 'Electronics & Gadgets',
+    shortName: 'Electronics',
+    description:
+      'Power banks, earbuds, speakers, smart watches and desk accessories.',
+    blurb:
+      'Power Banks, Earbuds, Speakers, Smart Watches, Wireless Chargers, Desk Accessories',
     image:
-      'https://images.unsplash.com/photo-1513519245088-0e12902e35a6?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1200&q=80',
   },
   {
-    slug: 'home-appliances',
-    name: 'Home & Appliances',
-    shortName: 'Home',
-    description: 'Practical luxuries for the modern home.',
-    blurb: 'Kitchen gadgets, appliances, and home comforts.',
-    image:
-      'https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=1200&q=80',
-  },
-  {
-    slug: 'wellness',
-    name: 'Wellness',
+    slug: 'wellness-personal-care',
+    name: 'Wellness & Personal Care',
     shortName: 'Wellness',
-    description: 'Gifts that encourage balance and wellbeing.',
-    blurb: 'Self-care kits, fitness accessories, and calming sets.',
+    description:
+      'Grooming kits, fitness accessories, massagers and wellness hampers.',
+    blurb:
+      'Grooming Kits, Fitness Accessories, Massagers, Yoga Mats, Wellness Hampers',
     image:
       'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=1200&q=80',
   },
   {
-    slug: 'sustainability',
-    name: 'Sustainability',
+    slug: 'home-living',
+    name: 'Home & Living',
+    shortName: 'Home',
+    description:
+      'Kitchen appliances, drinkware, décor, crockery and utility products.',
+    blurb:
+      'Kitchen Appliances, Drinkware, Home Décor, Crockery, Storage, Utility Products',
+    image:
+      'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&w=1200&q=80',
+  },
+  {
+    slug: 'sustainable-gifting',
+    name: 'Sustainable Gifting',
     shortName: 'Sustainable',
-    description: 'Thoughtful choices with a lighter footprint.',
-    blurb: 'Eco-friendly gifts and reusable essentials.',
+    description:
+      'Eco bottles, bamboo, recycled and jute products for mindful gifting.',
+    blurb:
+      'Eco Bottles, Bamboo Products, Recycled Bags, Seed Paper, Jute Products, Cork Products',
     image:
       'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=1200&q=80',
+  },
+  {
+    slug: 'festive-custom-hampers',
+    name: 'Festive & Custom Gift Hampers',
+    shortName: 'Hampers',
+    description:
+      'Diwali, New Year, wedding, events and welcome kit hampers.',
+    blurb: 'Diwali, New Year, Wedding, Events, Welcome kits and more',
+    image:
+      'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=1200&q=80',
+  },
+  {
+    slug: 'branding-customisation',
+    name: 'Branding & Customisation',
+    shortName: 'Branding',
+    description:
+      'Logo printing, embroidery, laser engraving, packaging and gift boxes.',
+    blurb:
+      'Logo Printing, Embroidery, Laser Engraving, Packaging, Gift Boxes & Product Customisation',
+    image:
+      'https://images.unsplash.com/photo-1586953208448-b95a79798f07?auto=format&fit=crop&w=1200&q=80',
   },
 ]
 

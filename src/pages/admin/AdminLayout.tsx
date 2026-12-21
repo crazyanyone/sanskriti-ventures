@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link, Navigate, Outlet, useNavigate } from 'react-router-dom'
 import { isAdminAuthenticated, logoutAdmin } from '../../lib/adminAuth'
 import { contact } from '../../data/contact'
@@ -5,8 +6,21 @@ import './Admin.css'
 
 export function AdminLayout() {
   const navigate = useNavigate()
+  const [authed, setAuthed] = useState<boolean | null>(null)
 
-  if (!isAdminAuthenticated()) {
+  useEffect(() => {
+    void isAdminAuthenticated().then(setAuthed)
+  }, [])
+
+  if (authed === null) {
+    return (
+      <div className="admin-shell">
+        <p>Checking session…</p>
+      </div>
+    )
+  }
+
+  if (!authed) {
     return <Navigate to="/admin/login" replace />
   }
 
@@ -25,8 +39,9 @@ export function AdminLayout() {
             type="button"
             className="btn btn--forest"
             onClick={() => {
-              logoutAdmin()
-              navigate('/admin/login', { replace: true })
+              void logoutAdmin().then(() =>
+                navigate('/admin/login', { replace: true }),
+              )
             }}
           >
             Log out

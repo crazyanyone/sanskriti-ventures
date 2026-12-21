@@ -1,8 +1,22 @@
-/** Compress / resize an image file to a data URL for catalog storage. */
+/** Compress / resize an image for catalog storage (data URL or upload blob). */
+
 export async function fileToCatalogImage(
   file: File,
   options: { maxWidth?: number; quality?: number } = {},
 ): Promise<string> {
+  const { dataUrl } = await fileToCatalogUpload(file, options)
+  return dataUrl
+}
+
+export async function fileToCatalogUpload(
+  file: File,
+  options: { maxWidth?: number; quality?: number } = {},
+): Promise<{
+  dataUrl: string
+  blob: Blob
+  contentType: string
+  extension: string
+}> {
   const maxWidth = options.maxWidth ?? 1200
   const quality = options.quality ?? 0.78
 
@@ -27,6 +41,33 @@ export async function fileToCatalogImage(
   ctx.drawImage(bitmap, 0, 0, width, height)
   bitmap.close()
 
-  const mime = file.type === 'image/png' ? 'image/png' : 'image/jpeg'
-  return canvas.toDataURL(mime, quality)
+  const usePng = file.type === 'image/png'
+  const contentType = usePng ? 'image/png' : 'image/jpeg'
+  const extension = usePng ? 'png' : 'jpg'
+  const dataUrl = canvas.toDataURL(contentType, quality)
+
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (result) => {
+        if (!result) reject(new Error('Could not process image.'))
+        else resolve(result)
+      },
+      contentType,
+      quality,
+    )
+  })
+
+  return { dataUrl, blob, contentType, extension }
+}
+
+export async function dataUrlToBlob(dataUrl: string): Promise<{
+  blob: Blob
+  contentType: string
+  extension: string
+}> {
+  const res = await fetch(dataUrl)
+  const blob = await res.blob()
+  const contentType = blob.type || 'image/jpeg'
+  const extension = contentType.includes('png') ? 'png' : 'jpg'
+  return { blob, contentType, extension }
 }

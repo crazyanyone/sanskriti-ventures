@@ -1,30 +1,43 @@
 # Sanskriti Ventures
 
-Corporate gifting website for **Sanskriti Ventures** — catalog browsing and a frontend-only enquire form.
+Corporate gifting website for **Sanskriti Ventures** — catalog, filters, and enquiry form backed by Supabase.
 
-## Live site
+## Architecture
 
-After GitHub Pages is enabled, the site is available at:
+| Layer | Service |
+|--------|---------|
+| Hosting | **Vercel** (static Vite + React SPA) |
+| Database | **Supabase** (Postgres + RLS) |
 
-`https://<your-github-username>.github.io/sanskriti-ventures/`
+Vercel hosts the site. Supabase stores categories, products, occasions, and enquiries. (Vercel does not replace your database — keep using the linked Supabase project.)
 
-## Features
+## Live site (Vercel)
 
-- Brand landing page with featured categories
-- Extensible catalog (Gyftyx-style categories)
-- Category pages with sample products
-- Enquire / reach-out form (client-side confirmation for now)
-- Placeholder contact details
-- Deployed via GitHub Actions → GitHub Pages
+1. Install the [Vercel CLI](https://vercel.com/docs/cli) or use the dashboard import.
+2. Set these **Environment Variables** in the Vercel project (Production + Preview):
+
+```
+VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+VITE_SUPABASE_ANON_KEY=your_anon_public_key
+VITE_ADMIN_PASSWORD=your_admin_password
+```
+
+3. Deploy:
+
+```bash
+npx vercel          # preview
+npx vercel --prod   # production
+```
+
+Or connect the GitHub repo in [vercel.com/new](https://vercel.com/new) for automatic deploys on push.
 
 ## Develop
 
 ```bash
 npm install
+cp .env.example .env   # fill Supabase keys
 npm run dev
 ```
-
-Local preview of the production build (includes the `/sanskriti-ventures/` base path):
 
 ```bash
 npm run build
@@ -33,16 +46,14 @@ npm run preview
 
 ## Admin
 
-Open `/admin/login` (on GitHub Pages: `/sanskriti-ventures/admin/login`).
+Open `/admin/login`.
 
-Default password: `sanskriti2026`  
-Override by setting `VITE_ADMIN_PASSWORD` in a `.env` file (see `.env.example`) and rebuilding.
+Default password: `sanskriti2026` (override with `VITE_ADMIN_PASSWORD`).
 
-From admin you can:
+When Supabase is connected, the public catalog loads from the cloud. Admin cloud writes land after Auth is wired.
 
-- Add / edit / delete categories and products
-- Upload images or paste image URLs
-- Export / import catalog JSON
-- Reset to the original seeded catalog
+## Supabase
 
-Catalog edits are stored in the browser (`localStorage`) so they appear on the public site for that browser. For shared cloud storage later, we can connect Supabase or similar.
+Schema + seed: `supabase/schema.sql`, `supabase/seed_products.sql`
+
+Project already linked in this repo when using the Supabase CLI (`supabase link`).

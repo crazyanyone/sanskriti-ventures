@@ -1,24 +1,35 @@
-import { NavLink, Link } from 'react-router-dom'
+import { NavLink, Link, useLocation } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { contact } from '../data/contact'
 import './Header.css'
 
 const links = [
   { to: '/', label: 'Home', end: true },
-  { to: '/catalog', label: 'Catalog', end: false },
-  { to: '/enquire', label: 'Enquire', end: false },
+  { to: '/about', label: 'About', end: false },
+  { to: '/catalog', label: 'Product Categories', end: false },
+  { to: '/corporate-solutions', label: 'Corporate Solutions', end: false },
+  { to: '/contact', label: 'Contact us', end: false },
 ]
 
+function isDarkHeroRoute(pathname: string): boolean {
+  if (pathname === '/' || pathname === '') return true
+  // Category hero pages use a dark image overlay
+  if (/^\/catalog\/[^/]+$/.test(pathname)) return true
+  return false
+}
+
 export function Header() {
+  const location = useLocation()
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
+  const onDark = isDarkHeroRoute(location.pathname)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+  }, [location.pathname])
 
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : ''
@@ -27,8 +38,16 @@ export function Header() {
     }
   }, [open])
 
+  const headerClass = [
+    'site-header',
+    scrolled ? 'is-scrolled' : '',
+    onDark && !scrolled ? 'is-on-dark' : 'is-on-light',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   return (
-    <header className={`site-header ${scrolled ? 'is-scrolled' : ''}`}>
+    <header className={headerClass}>
       <div className="site-header__inner">
         <Link to="/" className="brand" onClick={() => setOpen(false)}>
           <span className="brand__mark" aria-hidden="true" />

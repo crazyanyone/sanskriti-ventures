@@ -4,8 +4,10 @@ import { useCatalog } from '../../data/CatalogContext'
 import type { Category } from '../../data/categories'
 import type { Product } from '../../data/products'
 import type { CatalogData } from '../../data/catalogTypes'
-import { newProductId, slugify } from '../../data/catalogTypes'
-import { fileToCatalogImage } from '../../lib/imageUpload'
+import { slugify } from '../../data/catalogTypes'
+import { uploadCatalogImage } from '../../data/catalogApi'
+import { dataUrlToBlob, fileToCatalogUpload } from '../../lib/imageUpload'
+import { isSupabaseConfigured } from '../../lib/supabase'
 import './Admin.css'
 
 type Tab = 'categories' | 'products'
@@ -26,13 +28,25 @@ const emptyProduct = (): Product => ({
   summary: '',
   image: '',
   moq: '50+',
+  customisable: true,
 })
+
+async function ensurePublicImageUrl(
+  image: string,
+  folder: 'products' | 'categories',
+): Promise<string> {
+  if (!image.startsWith('data:')) return image
+  if (!isSupabaseConfigured) return image
+  const { blob, contentType, extension } = await dataUrlToBlob(image)
+  return uploadCatalogImage(blob, folder, contentType, extension)
+}
 
 export function AdminDashboard() {
   const {
     categories,
     products,
     updatedAt,
+    source,
     upsertCategory,
     deleteCategory,
     upsertProduct,
@@ -40,6 +54,7 @@ export function AdminDashboard() {
     resetToDefaults,
     importCatalog,
     exportCatalog,
+    refresh,
   } = useCatalog()
 
   const [tab, setTab] = useState<Tab>('categories')
@@ -71,8 +86,18 @@ export function AdminDashboard() {
     if (!file) return
     setBusy(true)
     try {
-      const image = await fileToCatalogImage(file)
-      setCategoryForm((prev) => ({ ...prev, image }))
+      const prepared = await fileToCatalogUpload(file)
+      if (isSupabaseConfigured) {
+        const url = await uploadCatalogImage(
+          prepared.blob,
+          'categories',
+          prepared.contentType,
+          prepared.extension,
+        )
+        setCategoryForm((prev) => ({ ...prev, image: url }))
+      } else {
+        setCategoryForm((prev) => ({ ...prev, image: prepared.dataUrl }))
+      }
     } catch (err) {
       flash(err instanceof Error ? err.message : 'Image upload failed.')
     } finally {
@@ -84,8 +109,18 @@ export function AdminDashboard() {
     if (!file) return
     setBusy(true)
     try {
-      const image = await fileToCatalogImage(file)
-      setProductForm((prev) => ({ ...prev, image }))
+      const prepared = await fileToCatalogUpload(file)
+      if (isSupabaseConfigured) {
+        const url = await uploadCatalogImage(
+          prepared.blob,
+          'products',
+          prepared.contentType,
+          prepared.extension,
+        )
+        setProductForm((prev) => ({ ...prev, image: url }))
+      } else {
+        setProductForm((prev) => ({ ...prev, image: prepared.dataUrl }))
+      }
     } catch (err) {
       flash(err instanceof Error ? err.message : 'Image upload failed.')
     } finally {
@@ -93,7 +128,7 @@ export function AdminDashboard() {
     }
   }
 
-  const saveCategory = (e: FormEvent) => {
+  const saveCategory = async (e: FormEvent) => {
     e.preventDefault()
     if (!categoryForm.name.trim()) {
       flash('Category name is required.')
@@ -103,23 +138,36 @@ export function AdminDashboard() {
       flash('Add an image URL or upload an image.')
       return
     }
-    const slug = categoryForm.slug.trim() || slugify(categoryForm.name)
-    upsertCategory(
-      {
-        ...categoryForm,
-        slug,
-        shortName: categoryForm.shortName.trim() || categoryForm.name.trim(),
-        description: categoryForm.description.trim(),
-        blurb: categoryForm.blurb.trim(),
-      },
-      editingCategorySlug ?? undefined,
-    )
-    setCategoryForm(emptyCategory())
-    setEditingCategorySlug(null)
-    flash('Category saved.')
+    setBusy(true)
+    try {
+      const slug = categoryForm.slug.trim() || slugify(categoryForm.name)
+      const image = await ensurePublicImageUrl(categoryForm.image, 'categories')
+      await upsertCategory(
+        {
+          ...categoryForm,
+          slug,
+          image,
+          shortName: categoryForm.shortName.trim() || categoryForm.name.trim(),
+          description: categoryForm.description.trim(),
+          blurb: categoryForm.blurb.trim(),
+        },
+        editingCategorySlug ?? undefined,
+      )
+      setCategoryForm(emptyCategory())
+      setEditingCategorySlug(null)
+      flash(
+        source === 'supabase'
+          ? 'Category saved to Supabase.'
+          : 'Category saved.',
+      )
+    } catch (err) {
+      flash(err instanceof Error ? err.message : 'Could not save category.')
+    } finally {
+      setBusy(false)
+    }
   }
 
-  const saveProduct = (e: FormEvent) => {
+  const saveProduct = async (e: FormEvent) => {
     e.preventDefault()
     if (!productForm.name.trim() || !productForm.categorySlug) {
       flash('Product name and category are required.')
@@ -129,18 +177,28 @@ export function AdminDashboard() {
       flash('Add an image URL or upload an image.')
       return
     }
-    upsertProduct({
-      ...productForm,
-      id: productForm.id || newProductId(),
-      name: productForm.name.trim(),
-      summary: productForm.summary.trim(),
-      moq: productForm.moq.trim() || '50+',
-    })
-    setProductForm({
-      ...emptyProduct(),
-      categorySlug: productForm.categorySlug,
-    })
-    flash('Product saved.')
+    setBusy(true)
+    try {
+      const image = await ensurePublicImageUrl(productForm.image, 'products')
+      await upsertProduct({
+        ...productForm,
+        image,
+        name: productForm.name.trim(),
+        summary: productForm.summary.trim(),
+        moq: productForm.moq.trim() || '50+',
+      })
+      setProductForm({
+        ...emptyProduct(),
+        categorySlug: productForm.categorySlug,
+      })
+      flash(
+        source === 'supabase' ? 'Product saved to Supabase.' : 'Product saved.',
+      )
+    } catch (err) {
+      flash(err instanceof Error ? err.message : 'Could not save product.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const downloadExport = () => {
@@ -173,14 +231,29 @@ export function AdminDashboard() {
     <div className="admin-dashboard">
       <div className="admin-note">
         <p>
-          Changes are saved in this browser and show on the live site for
-          visitors using the same browser profile. Use Export/Import to back up
-          or move the catalog. For a shared cloud database later, we can wire
-          Supabase or similar.
+          {source === 'supabase' ? (
+            <>
+              Connected to Supabase. Saves, deletes, and image uploads write to
+              the live catalog.{' '}
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => void refresh()}
+              >
+                Reload from cloud
+              </button>
+            </>
+          ) : (
+            <>
+              Changes are saved in this browser. Connect Supabase via{' '}
+              <code>.env</code> for a shared live catalog.
+            </>
+          )}
         </p>
         {updatedAt && (
           <p className="admin-note__meta">
             Last updated: {new Date(updatedAt).toLocaleString()}
+            {source === 'supabase' ? ' · source: Supabase' : ' · source: local'}
           </p>
         )}
       </div>
@@ -205,51 +278,59 @@ export function AdminDashboard() {
           </button>
         </div>
         <div className="admin-toolbar__right">
-          <button type="button" className="btn btn--ghost-dark" onClick={downloadExport}>
+          <button
+            type="button"
+            className="btn btn--ghost-dark"
+            onClick={downloadExport}
+          >
             Export JSON
           </button>
-          <button
-            type="button"
-            className="btn btn--ghost-dark"
-            onClick={() => importRef.current?.click()}
-          >
-            Import JSON
-          </button>
-          <input
-            ref={importRef}
-            type="file"
-            accept="application/json,.json"
-            hidden
-            onChange={(e) => {
-              void onImportFile(e.target.files?.[0] ?? null)
-              e.target.value = ''
-            }}
-          />
-          <button
-            type="button"
-            className="btn btn--ghost-dark"
-            onClick={() => {
-              if (
-                window.confirm(
-                  'Reset catalog to the original seeded categories and products?',
-                )
-              ) {
-                resetToDefaults()
-                setCategoryForm(emptyCategory())
-                setProductForm(emptyProduct())
-                setEditingCategorySlug(null)
-                flash('Catalog reset to defaults.')
-              }
-            }}
-          >
-            Reset defaults
-          </button>
+          {source !== 'supabase' && (
+            <>
+              <button
+                type="button"
+                className="btn btn--ghost-dark"
+                onClick={() => importRef.current?.click()}
+              >
+                Import JSON
+              </button>
+              <input
+                ref={importRef}
+                type="file"
+                accept="application/json,.json"
+                hidden
+                onChange={(e) => {
+                  void onImportFile(e.target.files?.[0] ?? null)
+                  e.target.value = ''
+                }}
+              />
+              <button
+                type="button"
+                className="btn btn--ghost-dark"
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      'Reset catalog to the original seeded categories and products?',
+                    )
+                  ) {
+                    resetToDefaults()
+                    setCategoryForm(emptyCategory())
+                    setProductForm(emptyProduct())
+                    setEditingCategorySlug(null)
+                    flash('Catalog reset to defaults.')
+                  }
+                }}
+              >
+                Reset defaults
+              </button>
+            </>
+          )}
         </div>
       </div>
 
       {tab === 'categories' && (
         <div className="admin-panels">
-          <form className="admin-form" onSubmit={saveCategory}>
+          <form className="admin-form" onSubmit={(e) => void saveCategory(e)}>
             <h2>{editingCategorySlug ? 'Edit category' : 'Add category'}</h2>
             <label>
               <span>Name *</span>
@@ -260,9 +341,7 @@ export function AdminDashboard() {
                   setCategoryForm((prev) => ({
                     ...prev,
                     name,
-                    slug: editingCategorySlug
-                      ? prev.slug
-                      : slugify(name),
+                    slug: editingCategorySlug ? prev.slug : slugify(name),
                     shortName: prev.shortName || name,
                   }))
                 }}
@@ -314,7 +393,10 @@ export function AdminDashboard() {
               <input
                 value={categoryForm.blurb}
                 onChange={(e) =>
-                  setCategoryForm((prev) => ({ ...prev, blurb: e.target.value }))
+                  setCategoryForm((prev) => ({
+                    ...prev,
+                    blurb: e.target.value,
+                  }))
                 }
               />
             </label>
@@ -327,7 +409,10 @@ export function AdminDashboard() {
                     : categoryForm.image
                 }
                 onChange={(e) =>
-                  setCategoryForm((prev) => ({ ...prev, image: e.target.value }))
+                  setCategoryForm((prev) => ({
+                    ...prev,
+                    image: e.target.value,
+                  }))
                 }
                 placeholder="https://… or upload below"
               />
@@ -351,7 +436,11 @@ export function AdminDashboard() {
             )}
             <div className="admin-form__actions">
               <button type="submit" className="btn btn--brass" disabled={busy}>
-                {editingCategorySlug ? 'Update category' : 'Add category'}
+                {busy
+                  ? 'Saving…'
+                  : editingCategorySlug
+                    ? 'Update category'
+                    : 'Add category'}
               </button>
               {editingCategorySlug && (
                 <button
@@ -392,15 +481,26 @@ export function AdminDashboard() {
                     <button
                       type="button"
                       className="is-danger"
+                      disabled={busy}
                       onClick={() => {
                         if (
-                          window.confirm(
+                          !window.confirm(
                             `Delete “${cat.name}” and its products?`,
                           )
                         ) {
-                          deleteCategory(cat.slug)
-                          flash('Category deleted.')
+                          return
                         }
+                        setBusy(true)
+                        void deleteCategory(cat.slug)
+                          .then(() => flash('Category deleted.'))
+                          .catch((err) =>
+                            flash(
+                              err instanceof Error
+                                ? err.message
+                                : 'Delete failed.',
+                            ),
+                          )
+                          .finally(() => setBusy(false))
                       }}
                     >
                       Delete
@@ -415,7 +515,7 @@ export function AdminDashboard() {
 
       {tab === 'products' && (
         <div className="admin-panels">
-          <form className="admin-form" onSubmit={saveProduct}>
+          <form className="admin-form" onSubmit={(e) => void saveProduct(e)}>
             <h2>{productForm.id ? 'Edit product' : 'Add product'}</h2>
             <label>
               <span>Name *</span>
@@ -472,6 +572,19 @@ export function AdminDashboard() {
                 }
               />
             </label>
+            <label className="admin-check">
+              <input
+                type="checkbox"
+                checked={Boolean(productForm.customisable)}
+                onChange={(e) =>
+                  setProductForm((prev) => ({
+                    ...prev,
+                    customisable: e.target.checked,
+                  }))
+                }
+              />
+              <span>Customisable</span>
+            </label>
             <label>
               <span>Image URL</span>
               <input
@@ -503,7 +616,11 @@ export function AdminDashboard() {
             )}
             <div className="admin-form__actions">
               <button type="submit" className="btn btn--brass" disabled={busy}>
-                {productForm.id ? 'Update product' : 'Add product'}
+                {busy
+                  ? 'Saving…'
+                  : productForm.id
+                    ? 'Update product'
+                    : 'Add product'}
               </button>
               {productForm.id && (
                 <button
@@ -546,11 +663,22 @@ export function AdminDashboard() {
                       <button
                         type="button"
                         className="is-danger"
+                        disabled={busy}
                         onClick={() => {
-                          if (window.confirm(`Delete “${product.name}”?`)) {
-                            deleteProduct(product.id)
-                            flash('Product deleted.')
+                          if (!window.confirm(`Delete “${product.name}”?`)) {
+                            return
                           }
+                          setBusy(true)
+                          void deleteProduct(product.id)
+                            .then(() => flash('Product deleted.'))
+                            .catch((err) =>
+                              flash(
+                                err instanceof Error
+                                  ? err.message
+                                  : 'Delete failed.',
+                              ),
+                            )
+                            .finally(() => setBusy(false))
                         }}
                       >
                         Delete

@@ -48,10 +48,107 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--moss) 18%, transparent);
 }
 
-.enquire-form__categories {
+.enquire-form__gst,
+.enquire-form__products {
   border: 0;
   margin: 1.35rem 0 0;
   padding: 0;
+}
+
+.enquire-form__address {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.enquire-form__address-label {
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+  font-weight: 600;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.enquire-form__selected {
+  margin: 0.5rem 0 0.75rem;
+  font-size: 0.92rem;
+  color: color-mix(in srgb, var(--ink) 70%, transparent);
+}
+
+.enquire-form__product-filter {
+  display: grid;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+  max-width: 20rem;
+}
+
+.enquire-form__product-filter select {
+  appearance: none;
+  border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  background: white;
+  border-radius: 0.55rem;
+  padding: 0.7rem 0.8rem;
+  font: inherit;
+}
+
+.enquire-form__product-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  max-height: 18rem;
+  overflow: auto;
+  padding: 0.15rem;
+}
+
+.enquire-product {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+  padding: 0.7rem 0.8rem;
+  border-radius: 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  background: white;
+  cursor: pointer;
+}
+
+.enquire-product.is-selected {
+  border-color: var(--forest);
+  background: color-mix(in srgb, var(--forest) 8%, white);
+}
+
+.enquire-product__copy {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.enquire-product__copy strong {
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.enquire-product__copy em {
+  font-style: normal;
+  font-size: 0.78rem;
+  color: color-mix(in srgb, var(--ink) 58%, transparent);
+}
+
+@media (max-width: 680px) {
+  .enquire-form__product-list {
+    grid-template-columns: 1fr;
+  }
 }
 
 .enquire-form__chips {

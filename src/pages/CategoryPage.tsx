@@ -1,12 +1,35 @@
-import { Link, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { useCatalog } from '../data/CatalogContext'
 import './CategoryPage.css'
 
 export function CategoryPage() {
   const { slug = '' } = useParams()
-  const { categories, getCategoryBySlug, getProductsByCategory } = useCatalog()
+  const {
+    categories,
+    loading,
+    getCategoryBySlug,
+    getProductsByCategory,
+  } = useCatalog()
+
+  if (slug === 'bagpack') {
+    return <Navigate to="/catalog/backpack" replace />
+  }
+
   const category = getCategoryBySlug(slug)
   const items = getProductsByCategory(slug)
+
+  if (!category && loading) {
+    return (
+      <div className="page">
+        <section className="page-hero">
+          <div className="page-hero__inner">
+            <p className="eyebrow">Catalog</p>
+            <h1>Loading collection…</h1>
+          </div>
+        </section>
+      </div>
+    )
+  }
 
   if (!category) {
     return (
@@ -37,15 +60,22 @@ export function CategoryPage() {
         <div className="category-hero__content">
           <p className="eyebrow">Category</p>
           <h1>{category.name}</h1>
-          <p>{category.description}</p>
-          <p className="category-hero__blurb">{category.blurb}</p>
-          <Link
-            to="/enquire"
-            state={{ category: category.slug }}
-            className="btn btn--brass"
-          >
-            Enquire about this category
-          </Link>
+          <p>{category.description || category.blurb}</p>
+          <div className="category-hero__actions">
+            <Link
+              to="/enquire"
+              state={{ category: category.slug }}
+              className="btn btn--brass"
+            >
+              Enquire about this category
+            </Link>
+            <Link
+              to={`/products?category=${category.slug}`}
+              className="btn btn--ghost"
+            >
+              Filter in products
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -73,7 +103,7 @@ export function CategoryPage() {
                     <span>MOQ {product.moq}</span>
                     <Link
                       to="/enquire"
-                      state={{ category: category.slug }}
+                      state={{ productIds: [product.id] }}
                       className="text-link"
                     >
                       Enquire
