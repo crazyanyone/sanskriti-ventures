@@ -105,6 +105,7 @@
 }
 
 .product-card__media {
+  display: block;
   aspect-ratio: 4 / 3;
   overflow: hidden;
   background: color-mix(in srgb, var(--stone) 80%, white);
@@ -135,6 +136,10 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: 1.2rem;
+}
+
+.product-card__body h3 a {
+  text-decoration: none;
 }
 
 .product-card__body > p {

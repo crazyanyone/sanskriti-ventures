@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { useCatalog } from '../../data/CatalogContext'
 import type { Category } from '../../data/categories'
 import type { Product } from '../../data/products'
+import { cleanSpecs, deriveProductSpecs } from '../../data/productSpecs'
 import type { CatalogData } from '../../data/catalogTypes'
 import { slugify } from '../../data/catalogTypes'
 import { uploadCatalogImage } from '../../data/catalogApi'
@@ -26,6 +27,13 @@ const emptyProduct = (): Product => ({
   categorySlug: '',
   name: '',
   summary: '',
+  specs: [
+    { label: 'Brand', value: '' },
+    { label: 'Model', value: '' },
+    { label: 'Item', value: '' },
+    { label: 'Style', value: '' },
+    { label: 'Size', value: '' },
+  ],
   image: '',
   moq: '50+',
   customisable: true,
@@ -180,11 +188,15 @@ export function AdminDashboard() {
     setBusy(true)
     try {
       const image = await ensurePublicImageUrl(productForm.image, 'products')
+      const specs = cleanSpecs(productForm.specs)
       await upsertProduct({
         ...productForm,
         image,
         name: productForm.name.trim(),
-        summary: productForm.summary.trim(),
+        specs,
+        summary:
+          productForm.summary.trim() ||
+          specs.map((spec) => `${spec.label}: ${spec.value}`).join('. '),
         moq: productForm.moq.trim() || '50+',
       })
       setProductForm({
@@ -559,19 +571,68 @@ export function AdminDashboard() {
                 />
               </label>
             </div>
-            <label>
-              <span>Summary</span>
-              <textarea
-                rows={2}
-                value={productForm.summary}
-                onChange={(e) =>
-                  setProductForm((prev) => ({
-                    ...prev,
-                    summary: e.target.value,
-                  }))
-                }
-              />
-            </label>
+            <div className="admin-specs">
+              <div className="admin-specs__head">
+                <span>Specifications</span>
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() =>
+                    setProductForm((prev) => ({
+                      ...prev,
+                      specs: [...(prev.specs ?? []), { label: '', value: '' }],
+                    }))
+                  }
+                >
+                  Add field
+                </button>
+              </div>
+              {(productForm.specs ?? []).map((spec, index) => (
+                <div key={index} className="admin-specs__row">
+                  <input
+                    value={spec.label}
+                    placeholder="Brand, Style, Size…"
+                    onChange={(e) =>
+                      setProductForm((prev) => ({
+                        ...prev,
+                        specs: (prev.specs ?? []).map((row, rowIndex) =>
+                          rowIndex === index
+                            ? { ...row, label: e.target.value }
+                            : row,
+                        ),
+                      }))
+                    }
+                  />
+                  <input
+                    value={spec.value}
+                    placeholder="Value"
+                    onChange={(e) =>
+                      setProductForm((prev) => ({
+                        ...prev,
+                        specs: (prev.specs ?? []).map((row, rowIndex) =>
+                          rowIndex === index
+                            ? { ...row, value: e.target.value }
+                            : row,
+                        ),
+                      }))
+                    }
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setProductForm((prev) => ({
+                        ...prev,
+                        specs: (prev.specs ?? []).filter(
+                          (_, rowIndex) => rowIndex !== index,
+                        ),
+                      }))
+                    }
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
             <label className="admin-check">
               <input
                 type="checkbox"
@@ -654,7 +715,13 @@ export function AdminDashboard() {
                       <button
                         type="button"
                         onClick={() => {
-                          setProductForm(product)
+                          const specs = cleanSpecs(product.specs)
+                          setProductForm({
+                            ...product,
+                            specs: specs.length
+                              ? specs
+                              : deriveProductSpecs(product, cat?.name),
+                          })
                           window.scrollTo({ top: 0, behavior: 'smooth' })
                         }}
                       >

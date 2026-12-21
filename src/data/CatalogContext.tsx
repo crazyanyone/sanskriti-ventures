@@ -37,6 +37,7 @@ type CatalogContextValue = {
   error: string | null
   refresh: () => Promise<void>
   getCategoryBySlug: (slug: string) => Category | undefined
+  getProductById: (id: string) => Product | undefined
   getProductsByCategory: (slug: string) => Product[]
   upsertCategory: (
     category: Category,
@@ -145,6 +146,11 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const getCategoryBySlug = useCallback(
     (slug: string) => data.categories.find((c) => c.slug === slug),
     [data.categories],
+  )
+
+  const getProductById = useCallback(
+    (id: string) => data.products.find((p) => p.id === id),
+    [data.products],
   )
 
   const getProductsByCategory = useCallback(
@@ -310,6 +316,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       error,
       refresh,
       getCategoryBySlug,
+      getProductById,
       getProductsByCategory,
       upsertCategory,
       deleteCategory,
@@ -327,6 +334,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       error,
       refresh,
       getCategoryBySlug,
+      getProductById,
       getProductsByCategory,
       upsertCategory,
       deleteCategory,

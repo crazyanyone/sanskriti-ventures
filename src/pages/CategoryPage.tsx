@@ -1,5 +1,6 @@
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { useCatalog } from '../data/CatalogContext'
+import { productSpecPreview } from '../data/productSpecs'
 import './CategoryPage.css'
 
 export function CategoryPage() {
@@ -93,20 +94,21 @@ export function CategoryPage() {
           <div className="product-grid">
             {items.map((product) => (
               <article key={product.id} className="product">
-                <div className="product__media">
+                <Link to={`/products/${product.id}`} className="product__media">
                   <img src={product.image} alt="" loading="lazy" />
-                </div>
+                </Link>
                 <div className="product__body">
-                  <h3>{product.name}</h3>
-                  <p>{product.summary}</p>
+                  <h3>
+                    <Link to={`/products/${product.id}`}>{product.name}</Link>
+                  </h3>
+                  <p>{productSpecPreview(product, category.name)}</p>
                   <div className="product__meta">
                     <span>MOQ {product.moq}</span>
                     <Link
-                      to="/enquire"
-                      state={{ productIds: [product.id] }}
+                      to={`/products/${product.id}`}
                       className="text-link"
                     >
-                      Enquire
+                      View details
                     </Link>
                   </div>
                 </div>
