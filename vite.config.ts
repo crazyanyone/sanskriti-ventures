@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// Project Pages URL: https://<user>.github.io/sanskriti-ventures/
+// Vercel serves from domain root. Override with VITE_BASE_PATH=/sanskriti-ventures/ for GitHub Pages.
 export default defineConfig({
   plugins: [react()],
-  base: '/sanskriti-ventures/',
+  base: process.env.VITE_BASE_PATH || '/',
 })

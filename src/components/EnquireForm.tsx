@@ -1,55 +1,167 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useCatalog } from '../data/CatalogContext'
+import { isSupabaseConfigured } from '../lib/supabase'
+import { submitEnquiry } from '../data/catalogApi'
 import './EnquireForm.css'
 
 type FormState = {
   name: string
-  email: string
   phone: string
+  whatsapp: string
+  email: string
+  gstRequired: boolean | null
   company: string
-  city: string
-  categories: string[]
-  quantity: string
-  message: string
+  designation: string
+  addressLine1: string
+  addressLine2: string
+  addressLine3: string
+  pinCode: string
+  requirement: string
+  productIds: string[]
 }
 
 const initial: FormState = {
   name: '',
-  email: '',
   phone: '',
+  whatsapp: '',
+  email: '',
+  gstRequired: null,
   company: '',
-  city: '',
-  categories: [],
-  quantity: '',
-  message: '',
+  designation: '',
+  addressLine1: '',
+  addressLine2: '',
+  addressLine3: '',
+  pinCode: '',
+  requirement: '',
+  productIds: [],
 }
 
-export function EnquireForm({ defaultCategory }: { defaultCategory?: string }) {
-  const { categories } = useCatalog()
-  const [form, setForm] = useState<FormState>({
-    ...initial,
-    categories: defaultCategory ? [defaultCategory] : [],
-  })
-  const [submitted, setSubmitted] = useState(false)
+type Props = {
+  defaultCategory?: string
+  defaultProductIds?: string[]
+}
 
-  const toggleCategory = (slug: string) => {
+export function EnquireForm({ defaultCategory, defaultProductIds }: Props) {
+  const { categories, products } = useCatalog()
+  const categoryProductIds = useMemo(() => {
+    if (!defaultCategory) return []
+    return products
+      .filter((p) => p.categorySlug === defaultCategory)
+      .map((p) => p.id)
+  }, [defaultCategory, products])
+
+  const [form, setForm] = useState<FormState>(() => ({
+    ...initial,
+    productIds: defaultProductIds?.length
+      ? [...new Set(defaultProductIds)]
+      : categoryProductIds.slice(0, 3),
+  }))
+  const [submitted, setSubmitted] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [productFilter, setProductFilter] = useState(defaultCategory ?? '')
+  const [defaultsApplied, setDefaultsApplied] = useState(false)
+
+  useEffect(() => {
+    if (defaultsApplied || products.length === 0) return
+    if (defaultProductIds?.length) {
+      const valid = defaultProductIds.filter((id) =>
+        products.some((p) => p.id === id),
+      )
+      if (valid.length) {
+        setForm((prev) => ({ ...prev, productIds: [...new Set(valid)] }))
+        setDefaultsApplied(true)
+        return
+      }
+    }
+    if (defaultCategory) {
+      const fromCategory = products
+        .filter((p) => p.categorySlug === defaultCategory)
+        .map((p) => p.id)
+        .slice(0, 3)
+      if (fromCategory.length) {
+        setForm((prev) =>
+          prev.productIds.length
+            ? prev
+            : { ...prev, productIds: fromCategory },
+        )
+      }
+      setDefaultsApplied(true)
+    }
+  }, [
+    defaultsApplied,
+    defaultCategory,
+    defaultProductIds,
+    products,
+  ])
+
+  const visibleProducts = useMemo(() => {
+    if (!productFilter) return products
+    return products.filter((p) => p.categorySlug === productFilter)
+  }, [products, productFilter])
+
+  const selectedProducts = useMemo(
+    () => products.filter((p) => form.productIds.includes(p.id)),
+    [products, form.productIds],
+  )
+
+  const toggleProduct = (id: string) => {
     setForm((prev) => {
-      const has = prev.categories.includes(slug)
+      const has = prev.productIds.includes(id)
       return {
         ...prev,
-        categories: has
-          ? prev.categories.filter((c) => c !== slug)
-          : [...prev.categories, slug],
+        productIds: has
+          ? prev.productIds.filter((x) => x !== id)
+          : [...prev.productIds, id],
       }
     })
   }
 
-  const onSubmit = (e: FormEvent) => {
+  const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    // Frontend-only for now — capture locally / show confirmation.
-    console.info('Enquiry submitted (frontend only):', form)
-    setSubmitted(true)
+    setError(null)
+
+    if (form.gstRequired === null) {
+      setError('Please choose whether a GST bill is required.')
+      return
+    }
+    if (form.productIds.length === 0) {
+      setError('Select at least one product.')
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      if (isSupabaseConfigured) {
+        await submitEnquiry({
+          name: form.name.trim(),
+          phone: form.phone.trim(),
+          whatsapp: form.whatsapp.trim(),
+          email: form.email.trim(),
+          gstRequired: form.gstRequired,
+          company: form.company.trim(),
+          designation: form.designation.trim(),
+          addressLine1: form.addressLine1.trim(),
+          addressLine2: form.addressLine2.trim(),
+          addressLine3: form.addressLine3.trim(),
+          pinCode: form.pinCode.trim(),
+          requirement: form.requirement.trim(),
+          productIds: form.productIds,
+        })
+      } else {
+        console.info('Enquiry (local only — Supabase not configured):', form)
+      }
+      setSubmitted(true)
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Could not submit enquiry. Please try again.',
+      )
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   if (submitted) {
@@ -58,8 +170,13 @@ export function EnquireForm({ defaultCategory }: { defaultCategory?: string }) {
         <p className="enquire-success__kicker">Thank you</p>
         <h2>We received your enquiry</h2>
         <p>
-          This form is frontend-only for now. Your details were logged in the
-          browser console so you can wire email or a CRM later.
+          Our team will review your requirements
+          {selectedProducts.length
+            ? ` for ${selectedProducts.length} product${
+                selectedProducts.length === 1 ? '' : 's'
+              }`
+            : ''}{' '}
+          and get back to you shortly.
         </p>
         <button
           type="button"
@@ -68,7 +185,9 @@ export function EnquireForm({ defaultCategory }: { defaultCategory?: string }) {
             setSubmitted(false)
             setForm({
               ...initial,
-              categories: defaultCategory ? [defaultCategory] : [],
+              productIds: defaultProductIds?.length
+                ? [...new Set(defaultProductIds)]
+                : [],
             })
           }}
         >
@@ -93,19 +212,7 @@ export function EnquireForm({ defaultCategory }: { defaultCategory?: string }) {
           />
         </label>
         <label>
-          <span>Email *</span>
-          <input
-            required
-            type="email"
-            name="email"
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-            placeholder="you@company.com"
-            autoComplete="email"
-          />
-        </label>
-        <label>
-          <span>Mobile *</span>
+          <span>Contact No *</span>
           <input
             required
             type="tel"
@@ -117,78 +224,204 @@ export function EnquireForm({ defaultCategory }: { defaultCategory?: string }) {
           />
         </label>
         <label>
+          <span>WhatsApp No</span>
+          <input
+            type="tel"
+            name="whatsapp"
+            value={form.whatsapp}
+            onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
+            placeholder="+91 XXXXX XXXXX"
+          />
+        </label>
+        <label>
+          <span>Mail ID *</span>
+          <input
+            required
+            type="email"
+            name="email"
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            placeholder="you@company.com"
+            autoComplete="email"
+          />
+        </label>
+        <label>
           <span>Company</span>
           <input
             name="company"
             value={form.company}
             onChange={(e) => setForm({ ...form, company: e.target.value })}
-            placeholder="Company name (optional)"
+            placeholder="Company name"
             autoComplete="organization"
           />
         </label>
         <label>
-          <span>City *</span>
+          <span>Designation</span>
           <input
-            required
-            name="city"
-            value={form.city}
-            onChange={(e) => setForm({ ...form, city: e.target.value })}
-            placeholder="City"
-            autoComplete="address-level2"
-          />
-        </label>
-        <label>
-          <span>Estimated quantity *</span>
-          <input
-            required
-            name="quantity"
-            value={form.quantity}
-            onChange={(e) => setForm({ ...form, quantity: e.target.value })}
-            placeholder="e.g. 100–250 kits"
+            name="designation"
+            value={form.designation}
+            onChange={(e) => setForm({ ...form, designation: e.target.value })}
+            placeholder="Your role"
+            autoComplete="organization-title"
           />
         </label>
       </div>
 
-      <fieldset className="enquire-form__categories">
-        <legend>Gift categories interested in *</legend>
+      <fieldset className="enquire-form__gst">
+        <legend>GST Bill required *</legend>
         <div className="enquire-form__chips">
-          {categories.map((c) => {
-            const selected = form.categories.includes(c.slug)
+          <button
+            type="button"
+            className={`chip ${form.gstRequired === true ? 'is-selected' : ''}`}
+            aria-pressed={form.gstRequired === true}
+            onClick={() => setForm({ ...form, gstRequired: true })}
+          >
+            Yes
+          </button>
+          <button
+            type="button"
+            className={`chip ${form.gstRequired === false ? 'is-selected' : ''}`}
+            aria-pressed={form.gstRequired === false}
+            onClick={() => setForm({ ...form, gstRequired: false })}
+          >
+            No / NA
+          </button>
+        </div>
+      </fieldset>
+
+      <div className="enquire-form__address">
+        <p className="enquire-form__address-label">Address *</p>
+        <label>
+          <span className="visually-hidden">Address line 1</span>
+          <input
+            required
+            name="addressLine1"
+            value={form.addressLine1}
+            onChange={(e) =>
+              setForm({ ...form, addressLine1: e.target.value })
+            }
+            placeholder="Address line 1"
+            autoComplete="address-line1"
+          />
+        </label>
+        <label>
+          <span className="visually-hidden">Address line 2</span>
+          <input
+            name="addressLine2"
+            value={form.addressLine2}
+            onChange={(e) =>
+              setForm({ ...form, addressLine2: e.target.value })
+            }
+            placeholder="Address line 2"
+            autoComplete="address-line2"
+          />
+        </label>
+        <label>
+          <span className="visually-hidden">Address line 3</span>
+          <input
+            name="addressLine3"
+            value={form.addressLine3}
+            onChange={(e) =>
+              setForm({ ...form, addressLine3: e.target.value })
+            }
+            placeholder="Address line 3"
+            autoComplete="address-line3"
+          />
+        </label>
+        <label>
+          <span>PIN code *</span>
+          <input
+            required
+            name="pinCode"
+            value={form.pinCode}
+            onChange={(e) => setForm({ ...form, pinCode: e.target.value })}
+            placeholder="PIN code"
+            autoComplete="postal-code"
+          />
+        </label>
+      </div>
+
+      <fieldset className="enquire-form__products">
+        <legend>Products interested in *</legend>
+        <p className="enquire-form__selected">
+          {form.productIds.length} selected
+          {selectedProducts.length > 0 && (
+            <>
+              :{' '}
+              {selectedProducts
+                .slice(0, 3)
+                .map((p) => p.name)
+                .join(', ')}
+              {selectedProducts.length > 3
+                ? ` +${selectedProducts.length - 3} more`
+                : ''}
+            </>
+          )}
+        </p>
+        <label className="enquire-form__product-filter">
+          <span>Filter by category</span>
+          <select
+            value={productFilter}
+            onChange={(e) => setProductFilter(e.target.value)}
+          >
+            <option value="">All categories</option>
+            {categories.map((c) => (
+              <option key={c.slug} value={c.slug}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="enquire-form__product-list">
+          {visibleProducts.map((product) => {
+            const selected = form.productIds.includes(product.id)
             return (
-              <button
-                key={c.slug}
-                type="button"
-                className={`chip ${selected ? 'is-selected' : ''}`}
-                aria-pressed={selected}
-                onClick={() => toggleCategory(c.slug)}
+              <label
+                key={product.id}
+                className={`enquire-product ${selected ? 'is-selected' : ''}`}
               >
-                {c.shortName}
-              </button>
+                <input
+                  type="checkbox"
+                  checked={selected}
+                  onChange={() => toggleProduct(product.id)}
+                />
+                <span className="enquire-product__copy">
+                  <strong>{product.name}</strong>
+                  <em>
+                    {categories.find((c) => c.slug === product.categorySlug)
+                      ?.shortName ?? product.categorySlug}
+                  </em>
+                </span>
+              </label>
             )
           })}
         </div>
-        {form.categories.length === 0 && (
-          <p className="enquire-form__hint">Select at least one category.</p>
-        )}
       </fieldset>
 
       <label className="enquire-form__message">
-        <span>Additional requirements</span>
+        <span>Brief about requirement *</span>
         <textarea
-          name="message"
+          required
+          name="requirement"
           rows={4}
-          value={form.message}
-          onChange={(e) => setForm({ ...form, message: e.target.value })}
-          placeholder="Occasion, budget range, branding needs, delivery timeline…"
+          value={form.requirement}
+          onChange={(e) => setForm({ ...form, requirement: e.target.value })}
+          placeholder="Occasion, quantity, branding needs, delivery timeline…"
         />
       </label>
+
+      {error && (
+        <p className="enquire-form__hint" role="alert">
+          {error}
+        </p>
+      )}
 
       <button
         type="submit"
         className="btn btn--brass btn--lg"
-        disabled={form.categories.length === 0}
+        disabled={submitting || form.productIds.length === 0}
       >
-        Submit enquiry
+        {submitting ? 'Submitting…' : 'Submit enquiry'}
       </button>
     </form>
   )

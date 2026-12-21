@@ -24,6 +24,7 @@
 .catalog-card__media {
   aspect-ratio: 16 / 11;
   overflow: hidden;
+  background: color-mix(in srgb, var(--stone) 80%, white);
 }
 
 .catalog-card__media img {
@@ -54,6 +55,20 @@
   color: color-mix(in srgb, var(--ink) 68%, transparent);
   font-size: 0.95rem;
   line-height: 1.5;
+}
+
+.catalog-page__meta {
+  margin: 0.75rem 0 0;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--brass) 85%, var(--ink));
+}
+
+.catalog-page__error {
+  margin: 0.75rem 0 0;
+  color: #8a3b2b;
+  font-size: 0.95rem;
 }
 
 @media (max-width: 960px) {

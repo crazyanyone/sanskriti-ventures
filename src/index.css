@@ -172,6 +172,7 @@ a {
   background: white;
 }
 
+/* For dark surfaces (hero overlays) */
 .btn--ghost {
   background: transparent;
   color: var(--cream);
@@ -180,6 +181,17 @@ a {
 
 .btn--ghost:hover {
   background: color-mix(in srgb, var(--cream) 12%, transparent);
+}
+
+/* For light page backgrounds */
+.btn--ghost-ink {
+  background: transparent;
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--ink) 28%, transparent);
+}
+
+.btn--ghost-ink:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 
 .text-link {

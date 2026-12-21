@@ -2,8 +2,12 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { CatalogProvider } from './data/CatalogContext'
 import { Layout } from './components/Layout'
 import { Home } from './pages/Home'
+import { About } from './pages/About'
 import { Catalog } from './pages/Catalog'
 import { CategoryPage } from './pages/CategoryPage'
+import { Products } from './pages/Products'
+import { CorporateSolutions } from './pages/CorporateSolutions'
+import { Contact } from './pages/Contact'
 import { Enquire } from './pages/Enquire'
 import { AdminLayout } from './pages/admin/AdminLayout'
 import { AdminLogin } from './pages/admin/AdminLogin'
@@ -16,8 +20,12 @@ export default function App() {
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Home />} />
+            <Route path="about" element={<About />} />
             <Route path="catalog" element={<Catalog />} />
             <Route path="catalog/:slug" element={<CategoryPage />} />
+            <Route path="products" element={<Products />} />
+            <Route path="corporate-solutions" element={<CorporateSolutions />} />
+            <Route path="contact" element={<Contact />} />
             <Route path="enquire" element={<Enquire />} />
           </Route>
           <Route path="admin/login" element={<AdminLogin />} />

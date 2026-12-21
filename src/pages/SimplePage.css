@@ -1,0 +1,83 @@
+.simple-page__content {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 48rem;
+}
+
+.simple-page__content h2 {
+  margin: 0.5rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 2.5vw, 1.75rem);
+}
+
+.simple-page__content p,
+.simple-page__content li {
+  margin: 0;
+  color: color-mix(in srgb, var(--ink) 72%, transparent);
+  line-height: 1.65;
+}
+
+.simple-page__content ul {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.simple-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.simple-page__cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.simple-page__cards article {
+  padding: 1.2rem 1.25rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, white 55%, var(--stone));
+  border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+  display: grid;
+  gap: 0.5rem;
+}
+
+.simple-page__cards h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.contact-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: none;
+  gap: 2rem;
+}
+
+.contact-dl {
+  margin: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.contact-dl dt {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--ink) 60%, transparent);
+}
+
+.contact-dl dd {
+  margin: 0.25rem 0 0;
+}
+
+@media (max-width: 800px) {
+  .simple-page__cards,
+  .contact-grid {
+    grid-template-columns: 1fr;
+  }
+}

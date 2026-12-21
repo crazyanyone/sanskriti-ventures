@@ -2,12 +2,22 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react'
+import { isSupabaseConfigured } from '../lib/supabase'
 import { categories as seedCategories, type Category } from './categories'
 import { products as seedProducts, type Product } from './products'
+import { occasions as seedOccasions, type Occasion } from './occasions'
+import {
+  deleteCategoryInSupabase,
+  deleteProductInSupabase,
+  fetchCatalogFromSupabase,
+  upsertCategoryInSupabase,
+  upsertProductInSupabase,
+} from './catalogApi'
 import {
   CATALOG_STORAGE_KEY,
   type CatalogData,
@@ -15,16 +25,26 @@ import {
   slugify,
 } from './catalogTypes'
 
+export type CatalogSource = 'supabase' | 'local'
+
 type CatalogContextValue = {
   categories: Category[]
   products: Product[]
+  occasions: Occasion[]
   updatedAt: string | null
+  source: CatalogSource
+  loading: boolean
+  error: string | null
+  refresh: () => Promise<void>
   getCategoryBySlug: (slug: string) => Category | undefined
   getProductsByCategory: (slug: string) => Product[]
-  upsertCategory: (category: Category, previousSlug?: string) => void
-  deleteCategory: (slug: string) => void
-  upsertProduct: (product: Product) => void
-  deleteProduct: (id: string) => void
+  upsertCategory: (
+    category: Category,
+    previousSlug?: string,
+  ) => Promise<void>
+  deleteCategory: (slug: string) => Promise<void>
+  upsertProduct: (product: Product) => Promise<void>
+  deleteProduct: (id: string) => Promise<void>
   resetToDefaults: () => void
   importCatalog: (data: CatalogData) => void
   exportCatalog: () => CatalogData
@@ -41,7 +61,7 @@ function seedCatalog(): CatalogData {
   }
 }
 
-function loadCatalog(): CatalogData {
+function loadLocalCatalog(): CatalogData {
   try {
     const raw = localStorage.getItem(CATALOG_STORAGE_KEY)
     if (!raw) return seedCatalog()
@@ -59,16 +79,66 @@ function loadCatalog(): CatalogData {
   }
 }
 
-function persist(data: CatalogData) {
+function persistLocal(data: CatalogData) {
   localStorage.setItem(CATALOG_STORAGE_KEY, JSON.stringify(data))
 }
 
 export function CatalogProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<CatalogData>(() => loadCatalog())
+  const useCloud = isSupabaseConfigured
+  const [data, setData] = useState<CatalogData>(() =>
+    useCloud ? seedCatalog() : loadLocalCatalog(),
+  )
+  const [occasions, setOccasions] = useState<Occasion[]>(() =>
+    structuredClone(seedOccasions),
+  )
+  const [source, setSource] = useState<CatalogSource>(
+    useCloud ? 'supabase' : 'local',
+  )
+  const [loading, setLoading] = useState(useCloud)
+  const [error, setError] = useState<string | null>(null)
 
-  const commit = useCallback((next: CatalogData) => {
+  const refresh = useCallback(async () => {
+    if (!isSupabaseConfigured) {
+      setData(loadLocalCatalog())
+      setOccasions(structuredClone(seedOccasions))
+      setSource('local')
+      setLoading(false)
+      setError(null)
+      return
+    }
+
+    setLoading(true)
+    setError(null)
+    try {
+      const remote = await fetchCatalogFromSupabase()
+      setData({
+        version: 1,
+        categories: remote.categories,
+        products: remote.products,
+        updatedAt: new Date().toISOString(),
+      })
+      setOccasions(remote.occasions)
+      setSource('supabase')
+      localStorage.removeItem(CATALOG_STORAGE_KEY)
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to load catalog'
+      setError(message)
+      setData((prev) => (prev.categories.length > 0 ? prev : seedCatalog()))
+      setOccasions(structuredClone(seedOccasions))
+      setSource('local')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void refresh()
+  }, [refresh])
+
+  const commitLocal = useCallback((next: CatalogData) => {
     const stamped = { ...next, updatedAt: new Date().toISOString() }
-    persist(stamped)
+    if (!isSupabaseConfigured) persistLocal(stamped)
     setData(stamped)
   }, [])
 
@@ -83,17 +153,23 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   )
 
   const upsertCategory = useCallback(
-    (category: Category, previousSlug?: string) => {
+    async (category: Category, previousSlug?: string) => {
+      const slug = category.slug || slugify(category.name)
+      const nextCategory = { ...category, slug }
+
+      if (isSupabaseConfigured) {
+        await upsertCategoryInSupabase(nextCategory, previousSlug)
+        await refresh()
+        return
+      }
+
       setData((prev) => {
-        const slug = category.slug || slugify(category.name)
-        const nextCategory = { ...category, slug }
         const oldSlug = previousSlug ?? slug
         let categories = [...prev.categories]
         const idx = categories.findIndex((c) => c.slug === oldSlug)
         if (idx >= 0) categories[idx] = nextCategory
         else categories = [...categories, nextCategory]
 
-        // Keep unique slugs
         categories = categories.filter(
           (c, i, arr) => arr.findIndex((x) => x.slug === c.slug) === i,
         )
@@ -111,60 +187,91 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
           products,
           updatedAt: new Date().toISOString(),
         }
-        persist(next)
+        persistLocal(next)
         return next
       })
     },
-    [],
+    [refresh],
   )
 
-  const deleteCategory = useCallback((slug: string) => {
-    setData((prev) => {
-      const next = {
-        ...prev,
-        categories: prev.categories.filter((c) => c.slug !== slug),
-        products: prev.products.filter((p) => p.categorySlug !== slug),
-        updatedAt: new Date().toISOString(),
+  const deleteCategory = useCallback(
+    async (slug: string) => {
+      if (isSupabaseConfigured) {
+        await deleteCategoryInSupabase(slug)
+        await refresh()
+        return
       }
-      persist(next)
-      return next
-    })
-  }, [])
 
-  const upsertProduct = useCallback((product: Product) => {
-    setData((prev) => {
-      const id = product.id || newProductId()
-      const nextProduct = { ...product, id }
-      const idx = prev.products.findIndex((p) => p.id === id)
-      const products =
-        idx >= 0
-          ? prev.products.map((p, i) => (i === idx ? nextProduct : p))
-          : [...prev.products, nextProduct]
-      const next = {
-        ...prev,
-        products,
-        updatedAt: new Date().toISOString(),
-      }
-      persist(next)
-      return next
-    })
-  }, [])
+      setData((prev) => {
+        const next = {
+          ...prev,
+          categories: prev.categories.filter((c) => c.slug !== slug),
+          products: prev.products.filter((p) => p.categorySlug !== slug),
+          updatedAt: new Date().toISOString(),
+        }
+        persistLocal(next)
+        return next
+      })
+    },
+    [refresh],
+  )
 
-  const deleteProduct = useCallback((id: string) => {
-    setData((prev) => {
-      const next = {
-        ...prev,
-        products: prev.products.filter((p) => p.id !== id),
-        updatedAt: new Date().toISOString(),
+  const upsertProduct = useCallback(
+    async (product: Product) => {
+      if (isSupabaseConfigured) {
+        await upsertProductInSupabase(product)
+        await refresh()
+        return
       }
-      persist(next)
-      return next
-    })
-  }, [])
+
+      setData((prev) => {
+        const id = product.id || newProductId()
+        const nextProduct = { ...product, id }
+        const idx = prev.products.findIndex((p) => p.id === id)
+        const products =
+          idx >= 0
+            ? prev.products.map((p, i) => (i === idx ? nextProduct : p))
+            : [...prev.products, nextProduct]
+        const next = {
+          ...prev,
+          products,
+          updatedAt: new Date().toISOString(),
+        }
+        persistLocal(next)
+        return next
+      })
+    },
+    [refresh],
+  )
+
+  const deleteProduct = useCallback(
+    async (id: string) => {
+      if (isSupabaseConfigured) {
+        await deleteProductInSupabase(id)
+        await refresh()
+        return
+      }
+
+      setData((prev) => {
+        const next = {
+          ...prev,
+          products: prev.products.filter((p) => p.id !== id),
+          updatedAt: new Date().toISOString(),
+        }
+        persistLocal(next)
+        return next
+      })
+    },
+    [refresh],
+  )
 
   const resetToDefaults = useCallback(() => {
-    commit(seedCatalog())
-  }, [commit])
+    if (isSupabaseConfigured) {
+      void refresh()
+      return
+    }
+    commitLocal(seedCatalog())
+  }, [commitLocal, refresh])
 
   const importCatalog = useCallback(
     (incoming: CatalogData) => {
@@ -175,14 +282,19 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       ) {
         throw new Error('Invalid catalog file.')
       }
-      commit({
+      if (isSupabaseConfigured) {
+        throw new Error(
+          'Import is disabled while the live Supabase catalog is connected.',
+        )
+      }
+      commitLocal({
         version: 1,
         categories: incoming.categories,
         products: incoming.products,
         updatedAt: new Date().toISOString(),
       })
     },
-    [commit],
+    [commitLocal],
   )
 
   const exportCatalog = useCallback((): CatalogData => data, [data])
@@ -191,7 +303,12 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     () => ({
       categories: data.categories,
       products: data.products,
+      occasions,
       updatedAt: data.updatedAt,
+      source,
+      loading,
+      error,
+      refresh,
       getCategoryBySlug,
       getProductsByCategory,
       upsertCategory,
@@ -204,6 +321,11 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     }),
     [
       data,
+      occasions,
+      source,
+      loading,
+      error,
+      refresh,
       getCategoryBySlug,
       getProductsByCategory,
       upsertCategory,

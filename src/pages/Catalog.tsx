@@ -3,7 +3,7 @@ import { useCatalog } from '../data/CatalogContext'
 import './Catalog.css'
 
 export function Catalog() {
-  const { categories } = useCatalog()
+  const { categories, error } = useCatalog()
 
   return (
     <div className="page catalog-page">
@@ -12,10 +12,19 @@ export function Catalog() {
           <p className="eyebrow">Catalog</p>
           <h1>Curated categories for every corporate moment</h1>
           <p>
-            Browse {categories.length} gift categor
-            {categories.length === 1 ? 'y' : 'ies'} — from travel essentials to
-            sustainable kits. Each collection is ready to extend as your needs
-            grow.
+            {`Browse ${categories.length} gift categor${
+              categories.length === 1 ? 'y' : 'ies'
+            } — from luggage and leather to festive hampers. Each collection is ready to extend as your needs grow.`}
+          </p>
+          {error && (
+            <p className="catalog-page__error" role="alert">
+              Couldn’t reach the live catalog ({error}). Showing local fallback.
+            </p>
+          )}
+          <p style={{ marginTop: '1rem' }}>
+            <Link to="/products" className="btn btn--brass">
+              Filter all products
+            </Link>
           </p>
         </div>
       </section>

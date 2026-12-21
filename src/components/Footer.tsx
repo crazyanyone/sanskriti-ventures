@@ -18,14 +18,12 @@ export function Footer() {
         <div className="site-footer__cols">
           <div>
             <h3>Explore</h3>
-            <Link to="/catalog">Full catalog</Link>
+            <Link to="/about">About</Link>
+            <Link to="/catalog">Product Categories</Link>
+            <Link to="/products">Filter products</Link>
+            <Link to="/corporate-solutions">Corporate Solutions</Link>
+            <Link to="/contact">Contact us</Link>
             <Link to="/enquire">Enquire</Link>
-            {highlights[0] && (
-              <Link to={`/catalog/${highlights[0].slug}`}>{highlights[0].name}</Link>
-            )}
-            {highlights[1] && (
-              <Link to={`/catalog/${highlights[1].slug}`}>{highlights[1].name}</Link>
-            )}
           </div>
           <div>
             <h3>Categories</h3>

@@ -235,6 +235,21 @@
   padding: 0.45rem;
 }
 
+.admin-check {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.admin-check span {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 0.95rem !important;
+  font-weight: 500 !important;
+  color: var(--ink) !important;
+}
+
 .admin-preview {
   border-radius: 0.65rem;
   overflow: hidden;
