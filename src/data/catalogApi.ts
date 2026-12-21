@@ -1,7 +1,8 @@
 import { requireSupabase, isSupabaseConfigured } from '../lib/supabase'
 import { resolveCatalogImage } from '../lib/catalogImages'
 import type { Category } from './categories'
-import type { Product } from './products'
+import type { Product, ProductSpec } from './products'
+import { cleanSpecs } from './productSpecs'
 import type { Occasion } from './occasions'
 
 type CategoryRow = {
@@ -19,6 +20,7 @@ type ProductRow = {
   id: string
   name: string
   summary: string
+  specs: ProductSpec[] | null
   image: string
   moq: string
   budget_min: number | null
@@ -72,6 +74,7 @@ export function mapProduct(row: ProductRow): Product {
     categorySlug: categorySlugFromJoin(row.categories),
     name: row.name,
     summary: row.summary,
+    specs: cleanSpecs(row.specs ?? []),
     image: resolveCatalogImage(row.image),
     moq: row.moq,
     budgetMin: row.budget_min,
@@ -103,7 +106,7 @@ export async function fetchCatalogFromSupabase(): Promise<{
       .from('products')
       .select(
         `
-        id, name, summary, image, moq, budget_min, budget_max, customisable, sort_order,
+        id, name, summary, specs, image, moq, budget_min, budget_max, customisable, sort_order,
         categories ( slug ),
         product_occasions ( occasions ( slug ) )
       `,
@@ -268,6 +271,7 @@ export async function upsertProductInSupabase(
     category_id: categoryId,
     name: product.name,
     summary: product.summary,
+    specs: cleanSpecs(product.specs),
     image: product.image,
     moq: product.moq,
     budget_min: product.budgetMin ?? null,
@@ -288,7 +292,7 @@ export async function upsertProductInSupabase(
       .eq('id', product.id)
       .select(
         `
-        id, name, summary, image, moq, budget_min, budget_max, customisable, sort_order,
+        id, name, summary, specs, image, moq, budget_min, budget_max, customisable, sort_order,
         categories ( slug ),
         product_occasions ( occasions ( slug ) )
       `,
@@ -303,7 +307,7 @@ export async function upsertProductInSupabase(
     .insert(payload)
     .select(
       `
-      id, name, summary, image, moq, budget_min, budget_max, customisable, sort_order,
+        id, name, summary, specs, image, moq, budget_min, budget_max, customisable, sort_order,
       categories ( slug ),
       product_occasions ( occasions ( slug ) )
     `,

@@ -4,6 +4,7 @@ import {
   type CustomisationFilter,
 } from './occasions'
 import type { Product } from './products'
+import { specsSearchText } from './productSpecs'
 
 export type ProductFilters = {
   query: string
@@ -61,7 +62,8 @@ export function filterProducts(
     if (filters.customisation === 'no' && product.customisable) return false
 
     if (q) {
-      const haystack = `${product.name} ${product.summary}`.toLowerCase()
+      const haystack =
+        `${product.name} ${product.summary} ${specsSearchText(product)}`.toLowerCase()
       if (!haystack.includes(q)) return false
     }
 

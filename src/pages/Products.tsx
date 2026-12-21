@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMemo } from 'react'
 import { useCatalog } from '../data/CatalogContext'
+import { productSpecPreview } from '../data/productSpecs'
 import {
   BUDGET_BANDS,
   type BudgetBandId,
@@ -205,25 +206,29 @@ export function Products() {
                   )
                   return (
                     <article key={product.id} className="product-card">
-                      <div className="product-card__media">
+                      <Link
+                        to={`/products/${product.id}`}
+                        className="product-card__media"
+                      >
                         <img src={product.image} alt="" loading="lazy" />
-                      </div>
+                      </Link>
                       <div className="product-card__body">
                         <p className="product-card__cat">
                           {category?.shortName ?? product.categorySlug}
                         </p>
-                        <h3>{product.name}</h3>
-                        <p>{product.summary}</p>
+                        <h3>
+                          <Link to={`/products/${product.id}`}>{product.name}</Link>
+                        </h3>
+                        <p>{productSpecPreview(product, category?.name)}</p>
                         <div className="product-card__meta">
                           <span>MOQ {product.moq}</span>
                           {product.customisable && <span>Customisable</span>}
                         </div>
                         <Link
-                          to="/enquire"
-                          state={{ productIds: [product.id] }}
+                          to={`/products/${product.id}`}
                           className="text-link"
                         >
-                          Add to enquiry
+                          View details
                         </Link>
                       </div>
                     </article>

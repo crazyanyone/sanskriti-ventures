@@ -235,6 +235,41 @@
   padding: 0.45rem;
 }
 
+.admin-specs {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.admin-specs__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.admin-specs__head span {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--ink) 60%, transparent);
+}
+
+.admin-specs__row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 9rem) minmax(0, 1fr) auto;
+  gap: 0.45rem;
+}
+
+.admin-specs__row button {
+  border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  background: white;
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+  cursor: pointer;
+}
+
 .admin-check {
   display: flex !important;
   flex-direction: row !important;
@@ -325,7 +360,8 @@
 
 @media (max-width: 900px) {
   .admin-panels,
-  .admin-form__row {
+  .admin-form__row,
+  .admin-specs__row {
     grid-template-columns: 1fr;
   }
 

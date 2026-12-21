@@ -20,6 +20,7 @@ create table if not exists public.products (
   category_id uuid not null references public.categories (id) on delete cascade,
   name text not null,
   summary text not null default '',
+  specs jsonb not null default '[]'::jsonb,
   image text not null default '',
   moq text not null default '',
   budget_min int,

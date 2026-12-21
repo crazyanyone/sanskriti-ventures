@@ -1,8 +1,14 @@
+export type ProductSpec = {
+  label: string
+  value: string
+}
+
 export type Product = {
   id: string
   categorySlug: string
   name: string
   summary: string
+  specs?: ProductSpec[]
   image: string
   moq: string
   budgetMin?: number | null
